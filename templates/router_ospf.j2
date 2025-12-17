@@ -1,0 +1,24 @@
+! Configuration for {{ hostname }}
+hostname {{ hostname }}
+!
+ipv6 unicast-routing
+!
+interface Loopback0
+ ipv6 address {{ loopback_ip }}/128
+ ipv6 ospf 1 area 0
+!
+{% for intf in interfaces %}
+interface {{ intf.name }}
+ ipv6 address {{ intf.ip }}/64
+ ipv6 ospf 1 area 0
+ ospf cost {{ ospf_cost }}
+!
+{% endfor %}
+router ospf 1
+ router-id {{ router_id }}
+ passive-interface default
+ no passive-interface Loopback0
+{% for intf in interfaces %}
+ no passive-interface {{ intf.name }}
+{% endfor %}
+!   
