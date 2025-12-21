@@ -1,0 +1,19 @@
+! Configuration for {{ hostname }}
+hostname {{ hostname }}
+!
+ipv6 unicast-routing
+!
+interface Loopback0
+ no ip address
+ ipv6 address {{ loopback_ip }}/128
+ ipv6 rip {{ AS_name }} enable
+!
+{% for intf in interfaces %}
+interface {{ intf.name }}
+ no ip address
+ ipv6 address {{ intf.ip }}/64
+ ipv6 rip {{ AS_name }} enable
+!
+{% endfor %}
+ipv6 router rip {{ AS_name }}
+!

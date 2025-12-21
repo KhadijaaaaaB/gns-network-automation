@@ -1,0 +1,29 @@
+! BGP Configuration for {{ hostname }} (iBGP and eBGP)
+!
+router bgp {{ asn }}
+ bgp router-id {{ router_id }}
+ bgp log-neighbor-changes
+ no bgp default ipv4-unicast
+ !
+ {% if ibgp_peers %}
+ neighbor IBGP-V6 peer-group
+ neighbor IBGP-V6 remote-as {{ asn }}
+ neighbor IBGP-V6 update-source Loopback0
+ {% for peer in ibgp_peers %}
+ neighbor {{ peer.ip }} peer-group IBGP-V6
+ {% endfor %}
+ {% endif %}
+ {% for ebgp_peer in ebgp_peers %}
+ neighbor {{ ebgp_peer.ip }} remote-as {{ ebgp_peer.remote_as }}
+ neighbor {{ ebgp_peer.ip }} update-source {{ ebgp_peer.interface }}
+ {% endfor %}
+ !
+ address-family ipv6
+  {% for peer in ibgp_peers %}
+  neighbor {{ peer.ip }} activate
+  {% endfor %}
+  {% for ebgp_peer in ebgp_peers %}
+  neighbor {{ ebgp_peer.ip }} activate
+  {% endfor %}
+ exit-address-family
+!

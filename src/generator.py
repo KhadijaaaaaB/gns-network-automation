@@ -1,10 +1,88 @@
-#jinja2 templates
+# jinja2 templates
+import json
+import os
+
 from jinja2 import Environment, FileSystemLoader
 
-env = Environment(loader=FileSystemLoader('templates'))
+from addressing import generate_ipv6, generate_router_id, get_router_id
+
+
+def load_intent(intent_file="intent/network.json"):
+    with open(intent_file, "r") as f:
+        return json.load(f)
+
+
+def generate_router_data(intent, as_name):
+    as_data = intent["autonomous_systems "][as_name]
+    routers = []
+
+    for router in as_data["routers"]:
+        loopback_ip = generate_ipv6(
+            as_data["address_plan"]["loopback_base"], router["hostname"]
+        )
+        router_id = generate_router_id(router["hostname"])
+        router_data = {
+            "hostname": router["hostname"],
+            "AS_name": as_name,
+            "loopback_ip": loopback_ip,
+            "router_id": router_id,
+            "interfaces": [],
+            "igp": as_data["igp"],
+            "asn": as_data["as_number"],
+            "ebgp_peers": [],
+        }
+
+        # Generate interface IPs using your function
+        for intf in router["interfaces"]:
+            neighbor_hostname = intf.get("neighbor")
+            neighbor_id = None
+
+            if neighbor_hostname and neighbor_hostname.startswith("R"):
+                neighbor_id = get_router_id(neighbor_hostname)
+
+            # Use generate_ipv6() function
+            interface_ip = generate_ipv6(
+                as_data["address_plan"]["physical_base"], router_id, neighbor_id
+            )
+
+            router_data["interfaces"].append(
+                {
+                    "name": intf["name"],
+                    "ip": interface_ip,
+                    "neighbor": neighbor_hostname,
+                }
+            )
+            # Detect eBGP
+            if intf.get("remote_as") and intf["remote_as"] != as_data["as_number"]:
+                router_data["ebgp_peers"].append(
+                    {
+                        "ip": "TODO:resolve_neighbor_ip",  # Next step
+                        "remote_as": intf["remote_as"],
+                        "interface": intf["name"],
+                    }
+                )
+
+            # iBGP peers
+            router_data["ibgp_peers"] = [
+                {
+                    "ip": generate_ipv6(
+                        as_data["address_plan"]["loopback_base"], r["hostname"]
+                    )
+                }
+                for r in as_data["routers"]
+                if r["hostname"] != router["hostname"]
+            ]
+            routers.append(router_data)
+        return routers
+
+
+# create output dir if doesn't already exist
+os.makedirs("output", exist_ok=True)
+env = Environment(loader=FileSystemLoader("templates"))
+
 
 if __name__ == "__main__":
-    template = env.get_template('router_ospf.j2')
+    template = env.get_template("router_ospf.j2")
 
     router_data = {
         "hostname": "R4",
@@ -12,12 +90,15 @@ if __name__ == "__main__":
         "ospf_cost": 50,
         "interfaces": [
             {"name": "FastEthernet0/0", "ip": "2001:4:5::1"},
-            {"name": "GigabitEthernet1/0", "ip": "2001:4:6::1"}
+            {"name": "GigabitEthernet1/0", "ip": "2001:4:6::1"},
         ],
         "router_id": 4,
     }
 
-    config_output = template.render(router_data)
+    config_output = template.render(**router_data)
     print(config_output)
-    with open("output/R4.cfg", "w") as f:
+
+    output_file = f"output/{router_data['hostname']}.cfg"
+
+    with open(output_file, "w") as f:
         f.write(config_output)

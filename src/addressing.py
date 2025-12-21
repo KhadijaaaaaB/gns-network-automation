@@ -1,3 +1,17 @@
+def get_router_id(hostname):
+    """Extract router number from hostname (R1 → 1, R2 → 2, etc.)"""
+    if hostname.startswith("R"):
+        return int(hostname[1:])
+    return None
+
+
+def generate_router_id(hostname):
+    """Generate router-id using get_router_id (R1 → 1.1.1.1)."""
+    router_id = get_router_id(hostname)
+    if router_id is not None:
+        return f"{router_id}.{router_id}.{router_id}.{router_id}"
+    return None
+
 
 def generate_ipv6(base, router_a_id, router_b_id=None):
     """Generate IPv6 address based on base prefix and router IDs.
@@ -17,6 +31,8 @@ def generate_ipv6(base, router_a_id, router_b_id=None):
         # Loopback for one router: FC00:0:0:1::1/128
         return f"{base}{router_a_id}::1"
 
-# Usage:
-# loop_ip = generate_ipv6("FC00:0:0:", 1)       -> "FC00:0:0:1::1"
-# phys_ip = generate_ipv6("2001:", 1, 2)        -> "2001:1:2::"
+
+# Example usage
+if __name__ == "__main__":
+    print(generate_router_id("R2"))  # 2.2.2.2
+    print(generate_ipv6("2001:1:", 1, 2))  # 2001:1:1:2::1/64
