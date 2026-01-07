@@ -21,6 +21,8 @@ router ospf 1
  passive-interface default
  no passive-interface Loopback0
 {% for intf in interfaces %}
+{% if not intf.get('remote_as') %}
  no passive-interface {{ intf.name }}
+{% endif %}
 {% endfor %}
 !
