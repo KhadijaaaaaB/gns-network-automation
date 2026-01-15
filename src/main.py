@@ -1,6 +1,77 @@
 from addressing import generate_ipv6
+from generator import load_intent, generate_router_data
+import json
+import argparse
+import os
+
+from jinja2 import Environment, FileSystemLoader
+
+def print_help():
+    print("Usage: python main.py [--file <intent_file>] [--output <output_folder>]")
+    print("\nOptions:")
+    print("  --file, -f     Path to the intent file (default: intent/network.json)")
+    print("  --output, -o   Path to output folder (default: output/)")
+    print("  --help, -h     Show this help message")
 
 
-ip = generate_ipv6("2001:", 1, 2)
+def main(intent_file, output_folder):
 
-print(f"Generated IP: {ip}")
+    intent = load_intent(intent_file)
+
+    template_file_loader = FileSystemLoader('../templates')
+    env = Environment(loader=template_file_loader)
+
+    all_router_data = []
+    for as_name in intent["autonomous_systems"]:
+        igp=intent["autonomous_systems"][as_name]["igp"]
+        if igp.lower() not in ["ospf", "rip"]:
+            print(f"Unsupported IGP '{igp}' for AS '{as_name}'. Skipping...")
+            continue
+        igp_template = env.get_template(f"router_{igp.lower()}.j2")
+        bgp_template = env.get_template("router_bgp.j2")
+        router_data_list = generate_router_data(intent, as_name)
+        for router_data in router_data_list:
+            igp_part = igp_template.render(**router_data)
+            bgp_part = bgp_template.render(**router_data)
+            template = igp_part + "\n" + bgp_part
+            output_path = os.path.join(output_folder, f"{router_data['hostname']}_config.cfg")
+            with open(output_path, "w") as f:
+                f.write(template)
+            all_router_data.append(router_data)
+        
+
+
+
+    
+if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser(description="Network Router Data Generator", add_help=False)
+    parser.add_argument("--file", "-f", type=str, default="network.json", help="Path to the intent file")
+    parser.add_argument("--output", "-o", type=str, default="output/", help="Path to output folder (default: output/)")
+    parser.add_argument("-h", "--help", action="store_true", help="Show help message and exit")
+
+
+    args=parser.parse_args()
+
+
+    if args.help:
+        print_help()
+        exit(0)
+
+    if args.file:
+        intent_file = "../intent/" + args.file
+
+    if args.output:
+        output_folder = "../"+args.output
+
+
+    if not os.path.exists(intent_file):
+        print(f"Erreur : Le fichier d'intention '{args.file}' est introuvable.")
+        exit(1)
+
+
+
+    # create output dir if doesn't already exist
+    os.makedirs(output_folder, exist_ok=True)
+
+    main(intent_file, output_folder)

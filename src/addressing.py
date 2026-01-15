@@ -1,16 +1,11 @@
-def get_router_id(hostname):
-    """Extract router number from hostname (R1 → 1, R2 → 2, etc.)"""
-    if hostname.startswith("R"):
-        return int(hostname[1:])
-    return None
 
-
-def generate_router_id(hostname):
+def generate_router_id(hostname, router_num):
     """Generate router-id using get_router_id (R1 → 1.1.1.1)."""
-    router_id = get_router_id(hostname)
+    router_id = router_num
     if router_id is not None:
         return f"{router_id}.{router_id}.{router_id}.{router_id}"
     return None
+
 
 
 def generate_ipv6(base, router_a_id, router_b_id=None):
@@ -26,7 +21,7 @@ def generate_ipv6(base, router_a_id, router_b_id=None):
         ids = sorted([int(router_a_id), int(router_b_id)])
         network_part = f"{ids[0]}:{ids[1]}"
         interface_host = "1" if router_a_id < router_b_id else "2"
-        return f"{base}{network_part}::{interface_host}/64"
+        return f"{base}{network_part}::{interface_host}"
     else:
         # Loopback for one router: FC00:0:0:1::1/128
         return f"{base}{router_a_id}::1"
