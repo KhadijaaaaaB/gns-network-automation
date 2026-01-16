@@ -11,11 +11,13 @@
         {
           "hostname": "R1",
           "id": 1,
+          "console_port" : 5006,
           "interfaces": [{ "name": "FastEthernet0/0", "neighbor": "R2" }]
         },
         {
           "hostname": "R2",
           "id": 2,
+          "console_port" : 5007,
           "interfaces": [
             { "name": "FastEthernet0/0", "neighbor": "R1" },
             { "name": "GigabitEthernet1/0", "neighbor": "R3" }
@@ -24,6 +26,7 @@
         {
           "hostname": "R3",
           "id": 3,
+          "console_port" : 5008,
           "interfaces": [
             { "name": "FastEthernet0/0", "neighbor": "R2" },
             { "name": "GigabitEthernet1/0", "neighbor": "R4", "remote_as": 65002}
@@ -49,6 +52,7 @@
         {
           "hostname": "R4",
           "id": 4,
+          "console_port" : 5009,
           "interfaces": [
             { "name": "FastEthernet0/0", "neighbor": "R5" },
             { "name": "GigabitEthernet1/0", "neighbor": "R3", "remote_as": 65001}
@@ -57,6 +61,7 @@
         {
           "hostname": "R5",
           "id": 5,
+          "console_port" : 5011,
           "interfaces": [
             { "name": "FastEthernet0/0", "neighbor": "R4" },
             { "name": "GigabitEthernet1/0", "neighbor": "R6" }
@@ -65,6 +70,7 @@
         {
           "hostname": "R6",
           "id": 6,
+          "console_port" : 5010,
           "interfaces": [{ "name": "FastEthernet0/0", "neighbor": "R5" }]
         }
       ]

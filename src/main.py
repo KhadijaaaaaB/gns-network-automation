@@ -1,10 +1,8 @@
 from addressing import generate_ipv6
 from generator import load_intent, generate_router_data
-import json
-import argparse
-import os
-
+from remote_deploy import deploy_to_router
 from jinja2 import Environment, FileSystemLoader
+import json, argparse, os
 
 def print_help():
     print("Usage: python main.py [--file <intent_file>] [--output <output_folder>]")
@@ -31,6 +29,7 @@ def main(intent_file, output_folder):
         bgp_template = env.get_template("router_bgp.j2")
         router_data_list = generate_router_data(intent, as_name)
         for router_data in router_data_list:
+            print(f"Generating config for router {router_data['hostname']}..., port: {router_data.get('console_port', 'N/A')}")
             igp_part = igp_template.render(**router_data)
             bgp_part = bgp_template.render(**router_data)
             template = igp_part + "\n" + bgp_part
@@ -38,9 +37,12 @@ def main(intent_file, output_folder):
             with open(output_path, "w") as f:
                 f.write(template)
             all_router_data.append(router_data)
-        
-
-
+            if "console_port" in router_data:
+                deploy_to_router(
+                    hostname=router_data["hostname"],
+                    port=router_data["console_port"],
+                    config_file_path=output_path
+                )
 
     
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ def generate_router_data(intent, as_name):
         router_data = {
             "hostname": router["hostname"],
             "AS_name": as_name,
+            "console_port": router.get("console_port"),
             "loopback_ip": generate_ipv6(as_data["address_plan"]["loopback_base"], router_num),
             "router_id": generate_router_id(router["hostname"], router_num),
             "interfaces": [],
@@ -104,13 +105,9 @@ def generate_router_data(intent, as_name):
         routers.append(router_data)
     return routers
 
-
-# create output dir if doesn't already exist
-os.makedirs("output", exist_ok=True)
-env = Environment(loader=FileSystemLoader("templates"))
-
-
 if __name__ == "__main__":
+    env = Environment(loader=FileSystemLoader("templates"))
+
     template = env.get_template("router_ospf.j2")
 
     router_data = {
