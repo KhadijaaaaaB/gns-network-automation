@@ -29,8 +29,12 @@
             {
               "name": "GigabitEthernet1/0",
               "neighbor": "R4",
+<<<<<<< HEAD
               "remote_as": 65002,
               "neighbor_ip": "2001:2:100::4"   
+=======
+              "remote_as": 65002
+>>>>>>> 171b816c3594d9444ced62a8f48cd1d2912dc9df
             }
           ]
         }
@@ -54,12 +58,18 @@
           "hostname": "R4",
           "id": 4,
           "interfaces": [
-            { "name": "FastEthernet0/0", "neighbor": "R5" },
+            { "name": "FastEthernet0/0", "neighbor": "R5", "ospf_cost": 10 },
             {
               "name": "GigabitEthernet1/0",
+<<<<<<< HEAD
               "neighbor": "R4",
               "remote_as": 65001,
               "neighbor_ip": "2001:1:100::3"  
+=======
+              "neighbor": "R3",
+              "remote_as": 65001,
+              "ospf_cost": 1
+>>>>>>> 171b816c3594d9444ced62a8f48cd1d2912dc9df
             }
           ]
         },
@@ -67,14 +77,14 @@
           "hostname": "R5",
           "id": 5,
           "interfaces": [
-            { "name": "FastEthernet0/0", "neighbor": "R4" },
-            { "name": "GigabitEthernet1/0", "neighbor": "R6" }
+            { "name": "FastEthernet0/0", "neighbor": "R4", "ospf_cost": 10 },
+            { "name": "GigabitEthernet1/0", "neighbor": "R6", "ospf_cost": 1}
           ]
         },
         {
           "hostname": "R6",
           "id": 6,
-          "interfaces": [{ "name": "FastEthernet0/0", "neighbor": "R5" }]
+          "interfaces": [{ "name": "FastEthernet0/0", "neighbor": "R5", "ospf_cost": 10 }]
         }
       ]
     }

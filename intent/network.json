@@ -1,0 +1,72 @@
+{
+  "autonomous_systems": {
+    "AS_X": {
+      "as_number": 65001,
+      "igp": "RIP",
+      "address_plan": {
+        "physical_base": "2001:1",
+        "loopback_base": "FC00:0:0:"
+      },
+      "routers": [
+        {
+          "hostname": "R1",
+          "id": 1,
+          "interfaces": [{ "name": "FastEthernet0/0", "neighbor": "R2" }]
+        },
+        {
+          "hostname": "R2",
+          "id": 2,
+          "interfaces": [
+            { "name": "FastEthernet0/0", "neighbor": "R1" },
+            { "name": "GigabitEthernet1/0", "neighbor": "R3" }
+          ]
+        },
+        {
+          "hostname": "R3",
+          "id": 3,
+          "interfaces": [
+            { "name": "FastEthernet0/0", "neighbor": "R2" },
+            { "name": "GigabitEthernet1/0", "neighbor": "R4", "remote-as": 65002}
+          ]
+        }
+      ]
+    },
+    "AS_Y": {
+      "as_number": 65002,
+      "igp": "OSPF",
+      "address_plan": {
+        "physical_base": "2001:2:",
+        "loopback_base": "FC00:0:0:"
+      },
+      "neighbors": {
+        "65001": {
+          "relationship": "peer",
+          "bgp_type": "eBGP"
+        }
+      },
+      "routers": [
+        {
+          "hostname": "R4",
+          "id": 4,
+          "interfaces": [
+            { "name": "FastEthernet0/0", "neighbor": "R5" },
+            { "name": "GigabitEthernet1/0", "neighbor": "R3", "remote-as": 65001}
+          ]
+        },
+        {
+          "hostname": "R5",
+          "id": 5,
+          "interfaces": [
+            { "name": "FastEthernet0/0", "neighbor": "R4" },
+            { "name": "GigabitEthernet1/0", "neighbor": "R6" }
+          ]
+        },
+        {
+          "hostname": "R6",
+          "id": 6,
+          "interfaces": [{ "name": "FastEthernet0/0", "neighbor": "R5" }]
+        }
+      ]
+    }
+  }
+}
