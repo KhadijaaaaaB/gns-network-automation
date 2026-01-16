@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "autonomous_systems": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-zA-Z0-9_]+$": {
+          "$ref": "#/definitions/autonomous_system"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["autonomous_systems"],
+  "definitions": {
+    "autonomous_system": {
+      "type": "object",
+      "properties": {
+        "as_number": { "type": "integer" },
+        "igp": { "type": "string", "enum": ["RIP", "OSPF", "BGP"] },
+        "address_plan": { "$ref": "#/definitions/address_plan" },
+        "routers": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/router" }
+        },
+        "neighbors": {
+          "type": "object",
+          "patternProperties": {
+            "^[0-9]+$": {
+              "type": "object",
+              "properties": {
+                "relationship": { "type": "string" },
+                "bgp_type": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "required": ["as_number", "igp", "address_plan", "routers"]
+    },
+    "address_plan": {
+      "type": "object",
+      "properties": {
+        "physical_base": { "type": "string" },
+        "loopback_base": { "type": "string" }
+      },
+      "required": ["physical_base", "loopback_base"]
+    },
+    "router": {
+      "type": "object",
+      "properties": {
+        "hostname": { "type": "string" },
+        "id": { "type": "integer" },
+        "interfaces": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/interface" }
+        }
+      },
+      "required": ["hostname", "id", "interfaces"]
+    },
+    "interface": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "neighbor": { "type": "string" },
+        "ospf_cost": { "type": "integer" },
+        "remote_as": { "type": "integer" }
+      },
+      "required": ["name"]
+    }
+  }
+}
