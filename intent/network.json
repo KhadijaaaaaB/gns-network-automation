@@ -41,7 +41,8 @@
       "neighbors": {
         "65001": {
           "relationship": "peer",
-          "bgp_type": "eBGP"
+          "bgp_type": "eBGP",
+          "community_in": "65002:20"
         }
       },
       "routers": [
