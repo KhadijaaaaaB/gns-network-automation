@@ -1,4 +1,4 @@
-# [FICHIER ENTIER MODIFIÉ] Ce fichier est une nouvelle fonctionnalité ajoutée pour le déploiement automatique
+# Ce fichier est une nouvelle fonctionnalité ajoutée pour le déploiement automatique
 # des fichiers de configuration vers le répertoire du projet GNS3.
 
 import os

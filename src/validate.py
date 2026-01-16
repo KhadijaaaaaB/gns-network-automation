@@ -13,7 +13,7 @@ except ImportError:
     print("Veuillez l'installer avec la commande : pip install jsonschema")
     sys.exit(1) # On arrête le programme avec un code d'erreur.
 
-def validate_intent(intent_path="intent/network.json", schema_path="intent/schema.json"):
+def validate_intent(intent_path="../intent/network.json", schema_path="../intent/schema.json"):
     """
     Fonction principale pour valider le fichier d'intention réseau (JSON) par rapport à un schéma défini.
     
@@ -39,9 +39,6 @@ def validate_intent(intent_path="intent/network.json", schema_path="intent/schem
         raise FileNotFoundError(f"Fichier de schéma introuvable : {schema_path}")
 
     # Chargement des fichiers JSON
-    # L'instruction 'with open(...) as f' est un gestionnaire de contexte.
-    # Elle ouvre le fichier, met son contenu dans 'f', et surtout, elle FERME 
-    # automatiquement le fichier à la fin du bloc, même s'il y a une erreur.
     with open(intent_path, "r") as f:
         intent_data = json.load(f)
 
@@ -69,7 +66,7 @@ if __name__ == "__main__":
     # Si on l'importe comme module, ce bloc est ignoré.
     
     # On regarde si l'utilisateur a donné un fichier spécifique en argument, sinon on prend le fichier de test
-    target_file = sys.argv[1] if len(sys.argv) > 1 else "intent/intent_test.json"
+    target_file = sys.argv[1] if len(sys.argv) > 1 else "../intent/network.json"
     
     try:
         validate_intent(target_file)
