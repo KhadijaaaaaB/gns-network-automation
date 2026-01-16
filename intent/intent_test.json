@@ -29,7 +29,8 @@
             {
               "name": "GigabitEthernet1/0",
               "neighbor": "R4",
-              "remote-as": 65002
+              "remote_as": 65002,
+              "neighbor_ip": "2001:2:100::4"   
             }
           ]
         }
@@ -57,7 +58,8 @@
             {
               "name": "GigabitEthernet1/0",
               "neighbor": "R4",
-              "remote-as": 65001
+              "remote_as": 65001,
+              "neighbor_ip": "2001:1:100::3"  
             }
           ]
         },
