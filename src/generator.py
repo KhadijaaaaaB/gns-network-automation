@@ -57,23 +57,41 @@ def generate_router_data(intent, as_name):
                     "name": intf["name"],
                     "ip": interface_ip,
                     "neighbor": neighbor_hostname,
+                    "ospf_cost": intf.get("ospf_cost"),
                 }
             )
             # Detect eBGP
             if intf.get("remote_as") and intf["remote_as"] != as_data["as_number"]:
-                router_data["ebgp_peers"].append(
-                    {
-                        "remote_as": intf["remote_as"],
-                        "interface": intf["name"],
-                    }
-                )
+                # Find the neighbor's AS data
+                remote_as_data = None
+                for _, other_as in intent["autonomous_systems"].items():
+                    if other_as["as_number"] == intf["remote_as"]:
+                        remote_as_data = other_as
+                        break
+
+                # Find the neighbor's specific IP on that link
+                remote_ip = "Unknown"
+                if remote_as_data:
+                    # Generate the IP from the neighbor's perspective
+                    # (Using neighbor_num as the source and router_num as the neighbor)
+                    remote_ip = generate_ipv6(
+                        remote_as_data["address_plan"]["physical_base"], 
+                        neighbor_num, 
+                        router_num
+                    )
+
+                router_data["ebgp_peers"].append({
+                    "ip": remote_ip, 
+                    "remote_as": intf["remote_as"],
+                    "interface": intf["name"],
+                })
 
             # iBGP peers
             router_data["ibgp_peers"] = [
                 {"ip": generate_ipv6(as_data["address_plan"]["loopback_base"], r["id"])}
                 for r in as_data["routers"] if r["hostname"] != router["hostname"]
             ]
-            routers.append(router_data)
+        routers.append(router_data)
     return routers
 
 

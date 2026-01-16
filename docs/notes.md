@@ -38,15 +38,16 @@ In short, `no ip address` documents and enforces the design decision "this inter
 - [x] **Template generation**: `generator.py` creates RIP/OSPF/BGP configs per router
 - [x] **iBGP auto-discovery**: All routers in AS peer via loopbacks automatically
 - [x] **eBGP border detection**: `remote_as` ≠ local AS → border router
+- [X] **Schema Validation**: Integrated jsonschema in `src/validate.py` to verify the `network.json` structure before generation.
+- [X] **eBGP neighbor IP resolution**: Completed by cross-referencing remote AS address plans and IDs.
+- [X] **OSPF cost automation**: Use `ospf_cost` from intent in templates
+- [X] **Intent schema**: Define JSON schema/validation for `intent/network.json`
 
 ---
 
 ## Open questions / TODOs
 
-- **eBGP neighbor IP resolution**: Resolve `TODO:resolve_from_other_AS` by cross-referencing other AS routers
 - **Document BGP policy conventions** (communities, local-pref, customer/peer/provider relationships)
 - **OSPFv3 template**: Create proper `router_ospf_v3.j2` (replaces `router ospf 1` with `ipv6 router ospf 1`)
-- **OSPF cost automation**: Use `ospf_cost` from intent in templates
 - **Config validation**: Add function to test generated configs against manual GNS3 configs
 - **Deployment**: Drag-and-drop script to copy `output/*.cfg` to GNS3 project folders
-- **Intent schema**: Define JSON schema/validation for `intent/network.json`
