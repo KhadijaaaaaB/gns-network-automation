@@ -86,11 +86,11 @@ def generate_router_data(intent, as_name):
                     "interface": intf["name"],
                 })
 
-            # iBGP peers
-            router_data["ibgp_peers"] = [
-                {"ip": generate_ipv6(as_data["address_plan"]["loopback_base"], r["id"])}
-                for r in as_data["routers"] if r["hostname"] != router["hostname"]
-            ]
+        # iBGP peers
+        router_data["ibgp_peers"] = [
+            {"ip": generate_ipv6(as_data["address_plan"]["loopback_base"], r["id"])}
+            for r in as_data["routers"] if r["hostname"] != router["hostname"]
+        ]
         routers.append(router_data)
     return routers
 
