@@ -30,6 +30,7 @@ def generate_router_data(intent, as_name):
     """
     router_lookup = correspondance_table(intent)
     as_data = intent["autonomous_systems"][as_name]
+    neighbor_policies = as_data.get("neighbors", {})
     routers = []
 
     for router in as_data["routers"]:
@@ -61,11 +62,12 @@ def generate_router_data(intent, as_name):
                 }
             )
             # Detect eBGP
+            
             if intf.get("remote_as") and intf["remote_as"] != as_data["as_number"]:
-                # Find the neighbor's AS data
+                remote_as = intf["remote_as"]
                 remote_as_data = None
                 for _, other_as in intent["autonomous_systems"].items():
-                    if other_as["as_number"] == intf["remote_as"]:
+                    if other_as["as_number"] == remote_as:
                         remote_as_data = other_as
                         break
 
@@ -80,10 +82,18 @@ def generate_router_data(intent, as_name):
                         router_num
                     )
 
+                # On cherche la policy déclarée dans intent["..."][AS_Y]["neighbors"]["65001"]
+                pol = neighbor_policies.get(str(remote_as), {})  # clé JSON = string
+                community_in = pol.get("community_in")  # ex: "65002:20"
+
                 router_data["ebgp_peers"].append({
                     "ip": remote_ip, 
-                    "remote_as": intf["remote_as"],
+                    "remote_as": remote_as,
                     "interface": intf["name"],
+
+                    # NEW: champs nécessaires au tagging
+                    "community_in": community_in,
+                    "route_map_in": f"RM-IN-{remote_as}" if community_in else None,
                 })
 
             # iBGP peers
