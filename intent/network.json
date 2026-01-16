@@ -26,7 +26,7 @@
           "id": 3,
           "interfaces": [
             { "name": "FastEthernet0/0", "neighbor": "R2" },
-            { "name": "GigabitEthernet1/0", "neighbor": "R4", "remote-as": 65002}
+            { "name": "GigabitEthernet1/0", "neighbor": "R4", "remote_as": 65002}
           ]
         }
       ]
@@ -50,7 +50,7 @@
           "id": 4,
           "interfaces": [
             { "name": "FastEthernet0/0", "neighbor": "R5" },
-            { "name": "GigabitEthernet1/0", "neighbor": "R3", "remote-as": 65001}
+            { "name": "GigabitEthernet1/0", "neighbor": "R3", "remote_as": 65001}
           ]
         },
         {
