@@ -1,5 +1,28 @@
 ! BGP Configuration for {{ hostname }} (iBGP and eBGP)
 !
+
+{# --- TAGGING (IN): route-maps for inbound eBGP communities --- #}
+{% for ebgp_peer in ebgp_peers %}
+{% if ebgp_peer.community_in %}
+route-map {{ ebgp_peer.route_map_in }} permit 10
+ set community {{ ebgp_peer.community_in }} additive
+!
+{% endif %}
+{% endfor %}
+
+{# --- EXPORT FILTERING (OUT): community-list + route-map --- #}
+{% for ebgp_peer in ebgp_peers %}
+{% if ebgp_peer.route_map_out %}
+ip community-list standard {{ ebgp_peer.community_list }} permit {{ ebgp_peer.community_match }}
+!
+route-map {{ ebgp_peer.route_map_out }} permit 10
+ match community {{ ebgp_peer.community_list }}
+!
+route-map {{ ebgp_peer.route_map_out }} deny 100
+!
+{% endif %}
+{% endfor %}
+
 router bgp {{ asn }}
  bgp router-id {{ router_id }}
  bgp log-neighbor-changes
@@ -15,11 +38,31 @@ router bgp {{ asn }}
  {% endfor %}
  !
  address-family ipv6
+
+  {# iBGP: activate + propagate communities #}
   {% for peer in ibgp_peers %}
   neighbor {{ peer.ip }} activate
+  neighbor {{ peer.ip }} send-community
   {% endfor %}
+
+  {# eBGP: activate #}
   {% for ebgp_peer in ebgp_peers %}
   neighbor {{ ebgp_peer.ip }} activate
   {% endfor %}
+
+  {# TAGGING (IN): apply inbound route-map on eBGP neighbors #}
+  {% for ebgp_peer in ebgp_peers %}
+  {% if ebgp_peer.community_in %}
+  neighbor {{ ebgp_peer.ip }} route-map {{ ebgp_peer.route_map_in }} in
+  {% endif %}
+  {% endfor %}
+
+  {# EXPORT FILTERING (OUT): apply outbound route-map on selected eBGP neighbors #}
+  {% for ebgp_peer in ebgp_peers %}
+  {% if ebgp_peer.route_map_out %}
+  neighbor {{ ebgp_peer.ip }} route-map {{ ebgp_peer.route_map_out }} out
+  {% endif %}
+  {% endfor %}
+
  exit-address-family
 !

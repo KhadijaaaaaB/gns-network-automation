@@ -85,6 +85,16 @@ def generate_router_data(intent, as_name):
                 # On cherche la policy déclarée dans intent["..."][AS_Y]["neighbors"]["65001"]
                 pol = neighbor_policies.get(str(remote_as), {})  # clé JSON = string
                 community_in = pol.get("community_in")  # ex: "65002:20"
+                export_policy = pol.get("export_policy")  # NEW
+                # NEW: export filtering fields (OUT)
+                community_match = None
+                community_list = None
+                route_map_out = None
+
+                if export_policy == "ONLY_COMMUNITY_65002_20":
+                    community_match = "65002:20"
+                    community_list = "CL-ONLY-65002-20"
+                    route_map_out = f"RM-OUT-{remote_as}-ONLY-65002-20"
 
                 router_data["ebgp_peers"].append({
                     "ip": remote_ip, 
@@ -94,6 +104,11 @@ def generate_router_data(intent, as_name):
                     # NEW: champs nécessaires au tagging
                     "community_in": community_in,
                     "route_map_in": f"RM-IN-{remote_as}" if community_in else None,
+                    # OUT filtering (NEW)
+                    "export_policy": export_policy,
+                    "community_match": community_match,
+                    "community_list": community_list,
+                    "route_map_out": route_map_out,
                 })
 
         # iBGP peers

@@ -38,10 +38,7 @@ def main(intent_file, output_folder):
             with open(output_path, "w") as f:
                 f.write(template)
             all_router_data.append(router_data)
-        
-
-
-
+            
     
 if __name__ == "__main__":
 
