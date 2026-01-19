@@ -2,9 +2,6 @@ import json
 import os
 import sys
 
-# Essayons d'importer la bibliothèque 'jsonschema'.
-# C'est une bibliothèque externe, donc elle pourrait ne pas être installée.
-# Le bloc 'try...except' est un filet de sécurité.
 try:
     from jsonschema import validate, ValidationError
 except ImportError:
@@ -12,6 +9,7 @@ except ImportError:
     print("Erreur : La bibliothèque 'jsonschema' n'est pas installée.")
     print("Veuillez l'installer avec la commande : pip install jsonschema")
     sys.exit(1) # On arrête le programme avec un code d'erreur.
+
 
 def validate_intent(intent_path="../intent/network.json", schema_path="../intent/schema.json"):
     """
