@@ -70,7 +70,7 @@ if __name__ == "__main__":
 
     if args.deploy:
         print("Deployment after generation is enabled.")
-        
+
 
     if not os.path.exists(intent_file):
         print(f"Erreur : Le fichier d'intention '{args.file}' est introuvable.")

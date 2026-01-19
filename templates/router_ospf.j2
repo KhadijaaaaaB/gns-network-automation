@@ -13,10 +13,13 @@ interface {{ intf.name }}
  no ip address
  ipv6 address {{ intf.ip }}/64
  ipv6 ospf 1 area 0
- ospf cost {{ ospf_cost }}
-!
+{% if intf.ospf_cost %}
+ ospfv3 cost {{ intf.ospf_cost }}
+{% endif %}
+ no shutdown
 {% endfor %}
-router ospf 1
+!
+ipv6 router ospf 1
  router-id {{ router_id }}
  passive-interface default
  no passive-interface Loopback0
