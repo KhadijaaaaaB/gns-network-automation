@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Network Intent Schema",
+  "description": "Validation scheme for network intent JSON files.",
+  "type": "object",
+  "properties": {
+    "autonomous_systems": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "as_number": { "type": "integer", "minimum": 1, "maximum": 65535 },
+          "igp": { "type": "string", "enum": ["RIP", "OSPF", "rip", "ospf"] },
+          "address_plan": {
+            "type": "object",
+            "properties": {
+              "physical_base": { "type": "string" },
+              "loopback_base": { "type": "string" }
+            },
+            "required": ["physical_base", "loopback_base"]
+          },
+          "neighbors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "relationship": { "type": "string" },
+                "bgp_type": { "type": "string" }
+              }
+            }
+          },
+          "routers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hostname": { "type": "string", "pattern": "^R[0-9]+$" },
+                "id": { "type": "integer", "minimum": 1 },
+                "interfaces": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "neighbor": { "type": "string" },
+                      "remote-as": { "type": "integer" },
+                      "ospf_cost": { "type": "integer", "minimum": 1 }
+                    },
+                    "required": ["name", "neighbor"]
+                  }
+                }
+              },
+              "required": ["hostname", "id", "interfaces"]
+            }
+          }
+        },
+        "required": ["as_number", "igp", "address_plan", "routers"]
+      }
+    }
+  },
+  "required": ["autonomous_systems"]
+}
