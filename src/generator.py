@@ -11,6 +11,7 @@ def load_intent(intent_file="intent/network.json"):
     with open(intent_file, "r") as f:
         return json.load(f)
 
+
 def correspondance_table(intent):
     router_lookup = {}
     for as_name in intent["autonomous_systems"]:
@@ -18,6 +19,7 @@ def correspondance_table(intent):
         for router in as_data["routers"]:
             router_lookup[router["hostname"]] = router["id"]
     return router_lookup
+
 
 def generate_router_data(intent, as_name):
     """
@@ -51,7 +53,11 @@ def generate_router_data(intent, as_name):
             neighbor_hostname = intf.get("neighbor")
             neighbor_num = router_lookup.get(neighbor_hostname)
 
-            interface_ip = generate_ipv6(as_data["address_plan"]["physical_base"], router_num, neighbor_num)
+            interface_ip = generate_ipv6(
+                as_data["address_plan"]["physical_base"],
+                router_num,
+                neighbor_num
+            )
 
             router_data["interfaces"].append(
                 {
@@ -59,12 +65,15 @@ def generate_router_data(intent, as_name):
                     "ip": interface_ip,
                     "neighbor": neighbor_hostname,
                     "ospf_cost": intf.get("ospf_cost"),
+                    "remote_as": intf.get("remote_as"),
                 }
             )
+
             # Detect eBGP
-            
             if intf.get("remote_as") and intf["remote_as"] != as_data["as_number"]:
                 remote_as = intf["remote_as"]
+
+                # Find remote AS data
                 remote_as_data = None
                 for _, other_as in intent["autonomous_systems"].items():
                     if other_as["as_number"] == remote_as:
@@ -77,46 +86,80 @@ def generate_router_data(intent, as_name):
                     # Generate the IP from the neighbor's perspective
                     # (Using neighbor_num as the source and router_num as the neighbor)
                     remote_ip = generate_ipv6(
-                        remote_as_data["address_plan"]["physical_base"], 
-                        neighbor_num, 
+                        remote_as_data["address_plan"]["physical_base"],
+                        neighbor_num,
                         router_num
                     )
 
-                # On cherche la policy déclarée dans intent["..."][AS_Y]["neighbors"]["65001"]
-                pol = neighbor_policies.get(str(remote_as), {})  # clé JSON = string
-                community_in = pol.get("community_in")  # ex: "65002:20"
-                export_policy = pol.get("export_policy")  # NEW
-                # NEW: export filtering fields (OUT)
+                # Read policies for this neighbor from intent (AS-local view)
+                pol = neighbor_policies.get(str(remote_as), {})  # JSON keys are strings
+
+                relationship = pol.get("relationship")  # "customer" | "peer" | "provider"
+                community_in = pol.get("community_in")  # e.g., "65002:20"
+                export_policy = pol.get("export_policy")
+
+                # ---- Local Preference automation (customer > peer > provider) ----
+                local_pref = None
+                if relationship == "customer":
+                    local_pref = 200
+                elif relationship == "peer":
+                    local_pref = 150
+                elif relationship == "provider":
+                    local_pref = 100
+
+                # ---- Inbound policy: one route-map for both community and local-pref ----
+                needs_in_policy = (community_in is not None) or (local_pref is not None)
+                route_map_in = f"RM-IN-{remote_as}" if needs_in_policy else None
+
+                # ---- Outbound policy (kept as you already implemented) ----
                 community_match = None
                 community_list = None
                 route_map_out = None
 
-                if export_policy == "ONLY_COMMUNITY_65002_20":
-                    community_match = "65002:20"
-                    community_list = "CL-ONLY-65002-20"
-                    route_map_out = f"RM-OUT-{remote_as}-ONLY-65002-20"
+                # ---- Outbound valley-free export: only customer-learned paths to providers/peers ----
+                customer_comm = f"{as_data['as_number']}:10"   # ex: 65002:10
 
-                router_data["ebgp_peers"].append({
-                    "ip": remote_ip, 
-                    "remote_as": remote_as,
-                    "interface": intf["name"],
+                community_match = None
+                community_list = None
+                route_map_out = None
 
-                    # NEW: champs nécessaires au tagging
-                    "community_in": community_in,
-                    "route_map_in": f"RM-IN-{remote_as}" if community_in else None,
-                    # OUT filtering (NEW)
-                    "export_policy": export_policy,
-                    "community_match": community_match,
-                    "community_list": community_list,
-                    "route_map_out": route_map_out,
-                })
+                # Export only customer paths to providers and peers
+                if relationship in ("provider", "peer"):
+                    community_match = customer_comm
+                    community_list = "CL-CUSTOMER-ONLY"
+                    route_map_out = f"RM-OUT-{remote_as}-CUST-ONLY"
+
+                router_data["ebgp_peers"].append(
+                    {
+                        "ip": remote_ip,
+                        "remote_as": remote_as,
+                        "interface": intf["name"],
+
+                        # Relationship & selection attributes
+                        "relationship": relationship,
+                        "local_pref": local_pref,
+
+                        # IN policy (community + local-pref)
+                        "community_in": community_in,
+                        "route_map_in": route_map_in,
+
+                        # OUT policy (filtering)
+                        "export_policy": export_policy,
+                        "community_match": community_match,
+                        "community_list": community_list,
+                        "route_map_out": route_map_out,
+                    }
+                )
 
         # iBGP peers
         router_data["ibgp_peers"] = [
             {"ip": generate_ipv6(as_data["address_plan"]["loopback_base"], r["id"])}
-            for r in as_data["routers"] if r["hostname"] != router["hostname"]
+            for r in as_data["routers"]
+            if r["hostname"] != router["hostname"]
         ]
+
         routers.append(router_data)
+
     return routers
 
 

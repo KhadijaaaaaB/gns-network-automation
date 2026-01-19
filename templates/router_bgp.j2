@@ -1,20 +1,35 @@
 ! BGP Configuration for {{ hostname }} (iBGP and eBGP)
 !
 
-{# --- TAGGING (IN): route-maps for inbound eBGP communities --- #}
+{# --- INBOUND POLICY (eBGP): community + local-preference --- #}
 {% for ebgp_peer in ebgp_peers %}
-{% if ebgp_peer.community_in %}
+{% if ebgp_peer.route_map_in %}
 route-map {{ ebgp_peer.route_map_in }} permit 10
+{% if ebgp_peer.community_in %}
  set community {{ ebgp_peer.community_in }} additive
+{% endif %}
+{% if ebgp_peer.local_pref is not none %}
+ set local-preference {{ ebgp_peer.local_pref }}
+{% endif %}
 !
 {% endif %}
 {% endfor %}
 
-{# --- EXPORT FILTERING (OUT): community-list + route-map --- #}
+{# --- EXPORT FILTERING (OUT): define community-list ONCE + route-maps per neighbor --- #}
+
+{# 1) Define the community-list once (avoid duplicates) #}
+{% set ns = namespace(cl_defined=false) %}
 {% for ebgp_peer in ebgp_peers %}
-{% if ebgp_peer.route_map_out %}
+{% if ebgp_peer.community_list and not ns.cl_defined %}
 ip community-list standard {{ ebgp_peer.community_list }} permit {{ ebgp_peer.community_match }}
 !
+{% set ns.cl_defined = true %}
+{% endif %}
+{% endfor %}
+
+{# 2) Route-maps per neighbor #}
+{% for ebgp_peer in ebgp_peers %}
+{% if ebgp_peer.route_map_out %}
 route-map {{ ebgp_peer.route_map_out }} permit 10
  match community {{ ebgp_peer.community_list }}
 !
@@ -50,9 +65,9 @@ router bgp {{ asn }}
   neighbor {{ ebgp_peer.ip }} activate
   {% endfor %}
 
-  {# TAGGING (IN): apply inbound route-map on eBGP neighbors #}
+  {# Apply inbound policy (IN) on eBGP neighbors (community/local-pref) #}
   {% for ebgp_peer in ebgp_peers %}
-  {% if ebgp_peer.community_in %}
+  {% if ebgp_peer.route_map_in %}
   neighbor {{ ebgp_peer.ip }} route-map {{ ebgp_peer.route_map_in }} in
   {% endif %}
   {% endfor %}
