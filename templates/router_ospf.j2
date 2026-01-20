@@ -26,6 +26,7 @@ interface {{ intf.name }}
 !
 ipv6 router ospf 1
  router-id {{ router_id }}
+ redistribute bgp {{ asn }}
  passive-interface default
  no passive-interface Loopback0
 {% for intf in interfaces %}

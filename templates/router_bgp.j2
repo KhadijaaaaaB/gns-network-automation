@@ -37,7 +37,10 @@ route-map {{ ebgp_peer.route_map_out }} deny 100
 !
 {% endif %}
 {% endfor %}
-
+{# --- TAG LOCAL ROUTES --- #}
+route-map RM-TAG-LOCAL permit 10
+ set community {{ asn }}:10 additive
+!
 router bgp {{ asn }}
  bgp router-id {{ router_id }}
  bgp log-neighbor-changes
@@ -53,7 +56,12 @@ router bgp {{ asn }}
  {% endfor %}
  !
  address-family ipv6 unicast
-  redistribute connected
+  redistribute connected route-map RM-TAG-LOCAL
+  {% if igp == "RIP" %}
+  redistribute rip {{ AS_name }} route-map RM-TAG-LOCAL
+  {% elif igp == "OSPF" %}
+  redistribute ospf 1 route-map RM-TAG-LOCAL
+  {% endif %}
 
   {# iBGP: activate + propagate communities #}
   {% for peer in ibgp_peers %}

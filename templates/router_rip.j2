@@ -20,4 +20,6 @@ interface {{ intf.name }}
 !
 {% endfor %}
 ipv6 router rip {{ AS_name }}
+ redistribute bgp {{ asn }} metric 1
+!
 !

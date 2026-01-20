@@ -44,6 +44,7 @@ def main(intent_file, output_folder, deploy=False):
                 deploy_list.append({
                     "hostname": router_data["hostname"],
                     "port": router_data["console_port"],
+                    "as_number": router_data.get("as_number", None),
                     "config_file_path": output_path
                 })
 

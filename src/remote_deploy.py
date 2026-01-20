@@ -34,7 +34,7 @@ def deploy_to_router(router_info, reset=True):
                     "no ipv6 router ospf 1",
                     "clear bgp ipv6 unicast",
                     "no ipv6 router rip " + router_info.get('as_name', 'AS_X'),
-                    "no router bgp " + str(router_info.get('asn', ''))
+                    "no router bgp " + str(router_info.get('as_number', ''))
                 ])
 
             print(f"--- Deploying to {hostname} (Port {port}) ---")
