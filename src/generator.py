@@ -54,11 +54,19 @@ def generate_router_data(intent, as_name):
             neighbor_hostname = intf.get("neighbor")
             neighbor_num = router_lookup.get(neighbor_hostname)
 
-            interface_ip = generate_ipv6(
-                as_data["address_plan"]["physical_base"],
-                router_num,
-                neighbor_num
-            )
+            is_bgp = intf.get("remote_as") and intf["remote_as"] != as_data["as_number"]
+
+            if is_bgp:
+                # find common base for BGP links
+                remote_as_data = next(as_d for _, as_d in intent["autonomous_systems"].items() 
+                                     if as_d["as_number"] == intf["remote_as"])
+                #use smaller AS number base for BGP links
+                as_sorted = sorted([as_data, remote_as_data], key=lambda x: x["as_number"])
+                common_base = as_sorted[0]["address_plan"]["physical_base"]
+            else:
+                common_base = as_data["address_plan"]["physical_base"]
+
+            interface_ip = generate_ipv6(common_base, router_num, neighbor_num)
 
             router_data["interfaces"].append(
                 {
@@ -71,27 +79,13 @@ def generate_router_data(intent, as_name):
             )
 
             # Detect eBGP
-            if intf.get("remote_as") and intf["remote_as"] != as_data["as_number"]:
+            if is_bgp:
                 remote_as = intf["remote_as"]
 
-                # Find remote AS data
-                remote_as_data = None
-                for _, other_as in intent["autonomous_systems"].items():
-                    if other_as["as_number"] == remote_as:
-                        remote_as_data = other_as
-                        break
-
                 # Find the neighbor's specific IP on that link
-                remote_ip = "Unknown"
-                if remote_as_data:
-                    # Generate the IP from the neighbor's perspective
-                    # (Using neighbor_num as the source and router_num as the neighbor)
-                    remote_ip = generate_ipv6(
-                        remote_as_data["address_plan"]["physical_base"],
-                        neighbor_num,
-                        router_num
-                    )
-
+                remote_ip = generate_ipv6(common_base, neighbor_num, router_num)
+                
+                # ---- Read neighbor policies ----
                 # Read policies for this neighbor from intent (AS-local view)
                 pol = neighbor_policies.get(str(remote_as), {})  # JSON keys are strings
 

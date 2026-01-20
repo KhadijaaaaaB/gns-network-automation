@@ -52,12 +52,14 @@ router bgp {{ asn }}
  neighbor {{ ebgp_peer.ip }} update-source {{ ebgp_peer.interface }}
  {% endfor %}
  !
- address-family ipv6
+ address-family ipv6 unicast
+  redistribute connected
 
   {# iBGP: activate + propagate communities #}
   {% for peer in ibgp_peers %}
   neighbor {{ peer.ip }} activate
   neighbor {{ peer.ip }} send-community
+  neighbor {{ peer.ip }} next-hop-self
   {% endfor %}
 
   {# eBGP: activate #}

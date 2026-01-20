@@ -1,6 +1,6 @@
 from addressing import generate_ipv6
 from generator import load_intent, generate_router_data
-from remote_deploy import deploy_to_router
+from remote_deploy import deploy_parallel 
 from jinja2 import Environment, FileSystemLoader
 import json, argparse, os
 
@@ -21,6 +21,8 @@ def main(intent_file, output_folder, deploy=False):
     env = Environment(loader=template_file_loader)
 
     all_router_data = []
+    deploy_list = []
+
     for as_name in intent["autonomous_systems"]:
         igp=intent["autonomous_systems"][as_name]["igp"]
         if igp.lower() not in ["ospf", "rip"]:
@@ -39,13 +41,16 @@ def main(intent_file, output_folder, deploy=False):
                 f.write(template)
             all_router_data.append(router_data)
             if deploy and "console_port" in router_data:
-                deploy_to_router(
-                    hostname=router_data["hostname"],
-                    port=router_data["console_port"],
-                    config_file_path=output_path
-                )
+                deploy_list.append({
+                    "hostname": router_data["hostname"],
+                    "port": router_data["console_port"],
+                    "config_file_path": output_path
+                })
 
-    
+    if deploy and deploy_list:
+        deploy_parallel(deploy_list, max_workers=8) # Multi-threaded deployment
+
+
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Network Router Data Generator", add_help=False)
