@@ -32,11 +32,12 @@ def deploy_to_router(router_info, reset=True):
                 # mais cela coupe la session. On va privilégier un nettoyage des protocoles :
                 net_connect.send_config_set([
                     "no ipv6 router ospf 1",
-                    "clear bgp ipv6 unicast",
                     "no ipv6 router rip " + router_info.get('as_name', 'AS_X'),
-                    "no router bgp " + str(router_info.get('as_number', ''))
+                    "no router bgp " + str(router_info.get('as_number', '')),
+                    "ip bgp-community new-format"
                 ])
-
+                net_connect.send_command("clear bgp ipv6 unicast *")
+                
             print(f"--- Deploying to {hostname} (Port {port}) ---")
             # Netmiko handles 'configure terminal' automatically
             output = net_connect.send_config_from_file(config_file_path)

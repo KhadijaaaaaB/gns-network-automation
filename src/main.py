@@ -1,8 +1,9 @@
 from addressing import generate_ipv6
 from generator import load_intent, generate_router_data
 from remote_deploy import deploy_parallel 
+from validate import validate_intent
 from jinja2 import Environment, FileSystemLoader
-import json, argparse, os
+import json, argparse, os, sys
 
 def print_help():
     print("Usage: python main.py [--file <intent_file>] [--output <output_folder>]")
@@ -86,5 +87,14 @@ if __name__ == "__main__":
 
     # create output dir if doesn't already exist
     os.makedirs(output_folder, exist_ok=True)
+
+    # Make sure intent_file is in the right format
+    try:
+        validate_intent(intent_file)
+    except Exception as e:
+        print(f"[ERROR] Intent file validation failed. Make sure the {intent_file} is valid.")
+        sys.exit(1)
+
+
 
     main(intent_file, output_folder, deploy=args.deploy)
