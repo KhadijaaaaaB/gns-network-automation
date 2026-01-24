@@ -18,28 +18,81 @@ if src_dir not in sys.path:
     sys.path.insert(0, src_dir)
 
 try:
-    from deploy import deploy_configs
+    # On importe aussi find_project_root et find_router_mapping pour
+    # pouvoir adapter automatiquement le choix du dossier source
+    from deploy import deploy_configs, find_project_root, find_router_mapping
 except ImportError:
     print("[Erreur] Impossible d'importer le module deploy, verifiez que src/deploy.py existe")
     sys.exit(1)
 
 
 def find_output_dir():
-    """Trouve automatiquement le dossier output contenant les fichiers .cfg"""
+    """Trouve automatiquement un dossier 'output' contenant les fichiers .cfg"""
     project_root = script_dir
-    
+
     possible_paths = [
         os.path.join(project_root, "output"),
         os.path.join(src_dir, "output"),
-        "output"
+        "output",
     ]
-    
+
     for path in possible_paths:
         abs_path = os.path.abspath(path)
         if os.path.isdir(abs_path):
             return abs_path
-    
+
     return os.path.join(project_root, "output")
+
+
+def find_best_source_dir(target_dir: str) -> str:
+    """
+    Choisit automatiquement le meilleur dossier source en fonction
+    du nombre de routeurs dans le projet GNS3.
+
+    - Si le projet contient 14 routeurs ou plus ET qu'un dossier
+      'output_complex' (ou 'outputcomplexe') existe, on l'utilise.
+    - Sinon, on retombe sur le comportement historique: dossier 'output'.
+    """
+    # D'abord essayer de retrouver la racine du projet GNS3
+    project_root = find_project_root(target_dir)
+
+    router_count = 0
+    if project_root:
+        try:
+            mapping = find_router_mapping(project_root)
+            router_count = len(mapping)
+        except Exception:
+            # En cas de problème de lecture, on garde router_count = 0
+            router_count = 0
+
+    # Listes de candidats pour les différents dossiers possibles
+    complex_candidates = [
+        os.path.join(script_dir, "output_complex"),
+        os.path.join(script_dir, "outputcomplexe"),
+        os.path.join(project_root, "output_complex") if project_root else None,
+        os.path.join(project_root, "outputcomplexe") if project_root else None,
+    ]
+
+    simple_candidates = [
+        os.path.join(script_dir, "output"),
+        os.path.join(project_root, "output") if project_root else None,
+        "output",
+    ]
+
+    # Si on a un "gros" projet (>=14 routeurs), on essaie d'abord
+    # les dossiers complexes, puis on retombe sur la logique standard.
+    if router_count >= 14:
+        for path in complex_candidates:
+            if path and os.path.isdir(path):
+                return os.path.abspath(path)
+
+    # Sinon (ou si aucun dossier complexe n'existe), on reste sur output
+    for path in simple_candidates:
+        if path and os.path.isdir(os.path.abspath(path)):
+            return os.path.abspath(path)
+
+    # Dernier recours: ancien comportement
+    return find_output_dir()
 
 
 def main():
@@ -65,7 +118,8 @@ def main():
         print(f"[Erreur] Le chemin cible n'est pas un dossier: {target_dir}")
         sys.exit(1)
     
-    source_dir = find_output_dir()
+    # Choix intelligent du dossier source en fonction du projet cible
+    source_dir = find_best_source_dir(target_dir)
     
     print(f"Dossier du projet cible: {target_dir}")
     print(f"Dossier source des configs: {source_dir}")
@@ -98,3 +152,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
