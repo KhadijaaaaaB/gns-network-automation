@@ -57,10 +57,10 @@ def generate_router_data(intent, as_name):
             is_bgp = intf.get("remote_as") and intf["remote_as"] != as_data["as_number"]
 
             if is_bgp:
-                # find common base for BGP links
+                # Find neighbor's AS data to compare
                 remote_as_data = next(as_d for _, as_d in intent["autonomous_systems"].items() 
-                                     if as_d["as_number"] == intf["remote_as"])
-                #use smaller AS number base for BGP links
+                                    if as_d["as_number"] == intf["remote_as"])
+                # Use the smaller AS number's base to ensure consistency on both sides
                 as_sorted = sorted([as_data, remote_as_data], key=lambda x: x["as_number"])
                 common_base = as_sorted[0]["address_plan"]["physical_base"]
             else:

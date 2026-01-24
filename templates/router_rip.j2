@@ -11,6 +11,7 @@ interface Loopback0
  ipv6 rip {{ AS_name }} enable
 !
 {% for intf in interfaces %}
+default interface {{ intf.name }} 
 interface {{ intf.name }}
  no ip address
  ipv6 enable
