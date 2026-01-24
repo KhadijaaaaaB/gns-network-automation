@@ -38,6 +38,7 @@ def deploy_to_router(router_info, reset=True):
                 ])
                 net_connect.send_command("clear bgp ipv6 unicast *")
                 
+            net_connect.send_config_set(["no logging console"])
             print(f"--- Deploying to {hostname} (Port {port}) ---")
             # Netmiko handles 'configure terminal' automatically
             output = net_connect.send_config_from_file(config_file_path)

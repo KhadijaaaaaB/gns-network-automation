@@ -22,7 +22,7 @@ route-map {{ ebgp_peer.route_map_in }} permit 10
 {% set ns = namespace(cl_defined=false) %}
 {% for ebgp_peer in ebgp_peers %}
 {% if ebgp_peer.community_list and not ns.cl_defined %}
-ip community-list standard {{ ebgp_peer.community_list }} permit {{ ebgp_peer.community_match }}
+ip community-list standard {{ ebgp_peer.community_list }} permit {{ ebgp_peer.community_match }}$
 !
 {% set ns.cl_defined = true %}
 {% endif %}

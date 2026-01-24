@@ -5,7 +5,7 @@
       "igp": "OSPF",
       "address_plan": {
         "physical_base": "2001:10:",
-        "loopback_base": "FC00:0:0:"
+        "loopback_base": "FC00:10:0:"
       },
       "neighbors": {
         "65001": { 
@@ -21,12 +21,14 @@
         "65003": { 
           "relationship": "peer", 
           "bgp_type": "eBGP",
-          "community_in": "65000:20"
+          "community_in": "65000:20",
+          "export_policy": "CUST-ONLY"
         },
         "65004": { 
           "relationship": "provider", 
           "bgp_type": "eBGP",
-          "community_in": "65000:30"
+          "community_in": "65000:30",
+          "export_policy": "CUST-ONLY"
         }
       },
       "routers": [
@@ -86,7 +88,7 @@
       "as_number": 65004,
       "igp": "RIP",
       "address_plan": { "physical_base": "2001:4:", "loopback_base": "FC00:4:0:" },
-      
+
       "routers": [
         { 
           "hostname": "R6", "id": 6, "console_port": 5006, 
