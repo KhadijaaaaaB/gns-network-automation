@@ -57,7 +57,7 @@ router bgp {{ asn }}
  {% endfor %}
  !
  address-family ipv6 unicast
-  network {{ loopback_ip }}/128
+  network {{ loopback_ip }}/128 route-map RM-TAG-LOCAL 
   redistribute connected route-map RM-TAG-LOCAL
   {% if igp == "RIP" %}
   redistribute rip {{ AS_name }} route-map RM-TAG-LOCAL
