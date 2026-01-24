@@ -28,7 +28,7 @@ echo.
 
 cd /d "%SCRIPT_DIR%"
 
-python src\deploy.py "%TARGET_DIR%"
+python deploy_dragdrop.py "%TARGET_DIR%"
 
 if %ERRORLEVEL% EQU 0 (
     echo.

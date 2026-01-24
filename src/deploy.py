@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""
-Outil de déploiement de configuration GNS3
-Déploie automatiquement les configurations de routeur générées vers le projet GNS3.
-"""
+"""Outil de déploiement de configuration GNS3."""
 
 import os
 import shutil
@@ -12,15 +9,7 @@ from datetime import datetime
 
 
 def find_project_root(path):
-    """
-    Trouve le répertoire racine du projet GNS3.
-    
-    Entrées:
-        path: Chemin du répertoire fourni par l'utilisateur
-    
-    Sorties:
-        Chemin absolu vers la racine du projet, ou None si non trouvé
-    """
+    """Trouver la racine d'un projet GNS3 à partir d'un chemin."""
     current = os.path.abspath(path)
     
     # Vérifier jusqu'à 10 répertoires parents
@@ -35,16 +24,7 @@ def find_project_root(path):
 
 
 def find_router_mapping(project_dir):
-    """
-    Mappe les noms d'hôte des routeurs à leurs dossiers UUID GNS3 et IDs de nœud.
-    
-    Entrées:
-        project_dir: Répertoire racine du projet GNS3
-    
-    Sorties:
-        dict: {hostname: (uuid_folder, node_id)}
-        Exemple: {'R1': ('a1b2c3d4-...', 'i1'), 'R2': ('e5f6g7h8-...', 'i2')}
-    """
+    """Construire le mapping {hostname: (uuid_folder, node_id)} pour un projet GNS3."""
     dynamips_dir = os.path.join(project_dir, "project-files", "dynamips")
     mapping = {}
     
@@ -66,22 +46,7 @@ def find_router_mapping(project_dir):
 
 
 def fix_config(content, hostname):
-    """
-    Applique toutes les corrections nécessaires à la configuration du routeur.
-    
-    Entrées:
-        content: Contenu du fichier de configuration original
-        hostname: Nom d'hôte du routeur (ex: 'R1', 'R2')
-    
-    Sorties:
-        Contenu de configuration corrigé avec toutes les corrections appliquées
-    
-    Corrections appliquées:
-        1. Supprimer 'update-source <interface>' invalide pour les voisins eBGP
-        2. Unifier les adresses IPv6 des liens eBGP au même sous-réseau (2001:1:x:y::/64)
-        3. Ajouter 'redistribute rip/ospf' à l'address-family BGP
-        4. Ajouter 'network <loopback>/128' pour annoncer le loopback en BGP
-    """
+    """Appliquer les corrections nécessaires à la configuration d'un routeur."""
     
     # Correction 1: Supprimer update-source invalide pour eBGP
     # Cisco IOS ne supporte pas 'neighbor X update-source GigabitEthernet1/0' pour eBGP
@@ -142,27 +107,7 @@ def fix_config(content, hostname):
 
 
 def deploy_configs(source_dir, target_dir, create_backup=True):
-    """
-    Déploie les fichiers de configuration des routeurs vers le projet GNS3.
-    
-    Entrées:
-        source_dir: Répertoire contenant les fichiers .cfg générés
-        target_dir: Répertoire racine du projet GNS3
-        create_backup: Si True, sauvegarde les configs existantes avant écrasement
-    
-    Sorties:
-        int: Nombre de fichiers de configuration déployés avec succès
-    
-    Processus:
-        1. Valider les répertoires et trouver la racine du projet GNS3
-        2. Mapper les noms d'hôte des routeurs aux dossiers UUID
-        3. Créer le répertoire de sauvegarde (si activé)
-        4. Pour chaque fichier de config:
-           - Lire et appliquer les corrections
-           - Sauvegarder la config existante (si activé)
-           - Écrire la nouvelle configuration
-        5. Retourner le nombre de déploiements
-    """
+    """Déployer les fichiers de configuration générés vers un projet GNS3."""
     
     # Valider les répertoires
     if not os.path.exists(source_dir):
@@ -229,26 +174,64 @@ def deploy_configs(source_dir, target_dir, create_backup=True):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Déployer les fichiers de config vers le projet GNS3")
     parser.add_argument("target_dir", help="Répertoire du projet GNS3")
-    parser.add_argument("--source-dir", "-s", help="Répertoire source (par défaut: auto-détection)")
+    parser.add_argument("--source-dir", "-s", help="Répertoire source (par défaut: auto-détection intelligente)")
     parser.add_argument("--no-backup", action="store_true", help="Ne pas créer de sauvegarde")
     
     args = parser.parse_args()
     
-    # Auto-détection du répertoire source
+    # Auto-détection intelligente du répertoire source
     if not args.source_dir:
         script_dir = os.path.dirname(os.path.abspath(__file__))
-        project_root = os.path.dirname(script_dir)
-        
-        for path in [
-            os.path.join(project_root, "output"),
-            os.path.join(script_dir, "output"),
-            "output"
-        ]:
-            if os.path.isdir(path):
-                args.source_dir = os.path.abspath(path)
-                print(f"Répertoire de sortie auto-détecté: {args.source_dir}\n")
-                break
-        else:
-            args.source_dir = os.path.join(project_root, "output")
+        # On essaie d'abord de retrouver la racine du projet GNS3 à partir de target_dir
+        project_root = find_project_root(args.target_dir)
+
+        router_count = 0
+        if project_root:
+            try:
+                mapping = find_router_mapping(project_root)
+                router_count = len(mapping)
+            except Exception:
+                router_count = 0
+
+        # Candidats pour les topologies complexes (>=14 routeurs)
+        complex_candidates = [
+            os.path.join(os.path.dirname(script_dir), "output_complex"),
+            os.path.join(os.path.dirname(script_dir), "outputcomplexe"),
+            os.path.join(project_root, "output_complex") if project_root else None,
+            os.path.join(project_root, "outputcomplexe") if project_root else None,
+        ]
+
+        # Candidats "simples" (comportement historique: dossier output)
+        simple_candidates = [
+            os.path.join(os.path.dirname(script_dir), "output"),
+            os.path.join(project_root, "output") if project_root else None,
+            "output",
+        ]
+
+        chosen = None
+
+        # Si on a au moins 14 routeurs dans le projet GNS3,
+        # on essaie d'abord les dossiers complexes
+        if router_count >= 14:
+            for path in complex_candidates:
+                if path and os.path.isdir(path):
+                    chosen = os.path.abspath(path)
+                    break
+
+        # Sinon (ou si aucun dossier complexe n'existe), on retombe
+        # sur le comportement standard basé sur "output"
+        if not chosen:
+            for path in simple_candidates:
+                if path and os.path.isdir(path):
+                    chosen = os.path.abspath(path)
+                    break
+
+        # Dernier recours: on garde l'ancien fallback
+        if not chosen:
+            project_root_default = os.path.dirname(script_dir)
+            chosen = os.path.join(project_root_default, "output")
+
+        args.source_dir = chosen
+        print(f"Répertoire de sortie auto-détecté: {args.source_dir}\n")
     
     deploy_configs(args.source_dir, args.target_dir, not args.no_backup)
