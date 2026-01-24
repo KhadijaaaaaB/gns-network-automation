@@ -20,7 +20,16 @@ interface {{ intf.name }}
  ipv6 rip {{ AS_name }} enable
 !
 {% endfor %}
-ipv6 router rip {{ AS_name }}
- redistribute bgp {{ asn }} metric 1
+
+{# --- Loop Prevention: Filter routes tagged with local AS community --- #}
+ip community-list standard CL-LOCAL-AS permit {{ asn }}:10
 !
+route-map RM-BGP-TO-RIP deny 10
+ match community CL-LOCAL-AS
+!
+route-map RM-BGP-TO-RIP permit 20
+!
+
+ipv6 router rip {{ AS_name }}
+ redistribute bgp {{ asn }} metric 1 route-map RM-BGP-TO-RIP
 !
