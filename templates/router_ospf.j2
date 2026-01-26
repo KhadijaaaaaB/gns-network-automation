@@ -12,23 +12,31 @@ interface Loopback0
  ipv6 ospf 1 area 0
 !
 {% for intf in interfaces %}
-default interface {{ intf.name }} 
+default interface {{ intf.name }}
 interface {{ intf.name }}
  no ip address
  ipv6 enable
  ipv6 address {{ intf.ip }}/64
  no shutdown
  ipv6 ospf 1 area 0
- 
 {% if intf.ospf_cost %}
  ospfv3 cost {{ intf.ospf_cost }}
 {% endif %}
- no shutdown
-{% endfor %}
 !
+{% endfor %}
+
+{# --- Anti-loop BGP -> OSPF: do not re-inject local-tagged routes back into OSPF --- #}
+ip community-list standard CL-LOCAL-AS permit {{ asn }}:10
+!
+route-map RM-BGP-TO-OSPF deny 10
+ match community CL-LOCAL-AS
+!
+route-map RM-BGP-TO-OSPF permit 20
+!
+
 ipv6 router ospf 1
  router-id {{ router_id }}
- redistribute bgp {{ asn }}
+ redistribute bgp {{ asn }} route-map RM-BGP-TO-OSPF
  passive-interface default
  no passive-interface Loopback0
 {% for intf in interfaces %}

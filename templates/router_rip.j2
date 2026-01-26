@@ -3,6 +3,11 @@ hostname {{ hostname }}
 !
 ipv6 unicast-routing
 !
+
+{# --- (SAFE) Ensure community format is enabled --- #}
+ip bgp-community new-format
+!
+
 default interface Loopback0
 interface Loopback0
  no ip address
@@ -12,7 +17,7 @@ interface Loopback0
  ipv6 rip {{ AS_name }} enable
 !
 {% for intf in interfaces %}
-default interface {{ intf.name }} 
+default interface {{ intf.name }}
 interface {{ intf.name }}
  no ip address
  ipv6 enable
