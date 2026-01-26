@@ -49,7 +49,7 @@
                   }
                 }
               },
-              "required": ["hostname", "id", "interfaces"]
+              "required": ["hostname", "id", "interfaces", "console_port"]
             }
           }
         }
