@@ -32,7 +32,7 @@ def deploy_to_router(router_info, reset=True):
                 # mais cela coupe la session. On va privilégier un nettoyage des protocoles :
                 net_connect.send_config_set([
                     "no ipv6 router ospf 1",
-                    "no ipv6 router rip " + router_info.get('as_name', 'AS_X'),
+                    "no ipv6 router rip " + router_info.get('as_name'),
                     "no router bgp " + str(router_info.get('as_number', '')),
                     "ip bgp-community new-format"
                 ])
