@@ -46,8 +46,13 @@ def main(intent_file, output_folder, deploy=False):
                     "hostname": router_data["hostname"],
                     "port": router_data["console_port"],
                     "as_number": router_data.get("asn", None),
+<<<<<<< HEAD
+                    "config_file_path": output_path,
+                    "as_name": as_name
+=======
                     "as_name" : router_data["AS_name"],
                     "config_file_path": output_path
+>>>>>>> a919896b64780a3a7d5484cd99c1406bc67436f1
                 })
 
     if deploy and deploy_list:

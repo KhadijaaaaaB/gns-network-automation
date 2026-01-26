@@ -1,6 +1,6 @@
 # Project Notes
 
-This file collects design decisions, conventions, and small implementation details that are easy to forget but important for understanding or extending the project.
+This file collects design decisions, conventions, and implementation details used throughout the GNS3 network automation project.
 
 ---
 
@@ -11,13 +11,11 @@ This file collects design decisions, conventions, and small implementation detai
 
 ### Why `no ip address` in templates?
 
-In each interface block of the Jinja2 templates, the line `no ip address` is added to make it explicit that the interface must not receive any IPv4 address.
+In each interface block of the Jinja2 templates, the line `no ip address` is added to make it explicit that the interface must not receive any IPv4 address. This ensures : 
 
-Reasons:
-
-- Prevent accidental dual-stack: avoids someone later adding `ip address ...` on an interface that is supposed to be IPv6-only.
-- Make intent visible in the config: when reading device configs, it is immediately clear that only IPv6 is expected on these links.
-- Template clarity: keeps the generated configs consistent regardless of any default behaviour of the platform.
+- **Prevention of accidental dual-stack:** Interfaces remain strictly IPv6-only.
+- **Configuration Clarity:** The intent of keeping things IPV6-only is immediately visible when reading device configs.
+- **Consistency:** Generated configs remain uniform regardless of platform defaults.
 
 In short, `no ip address` documents and enforces the design decision "this interface is IPv6-only".
 
@@ -28,19 +26,25 @@ In short, `no ip address` documents and enforces the design decision "this inter
 - `intent/`: JSON describing the desired network state (topology, addressing, routing protocols, policies, etc.).
 - `templates/`: Jinja2 templates used to render device configurations from the intent data.
 - `src/`: Python code that parses the intent, renders templates, and orchestrates generation/deployment.
+- `utils/`: Deployment tools for mapping router hostnames to GNS3 UUIDs.
 - `output/`: Generated configuration files per device; safe to delete/regenerate.
 
-## Route redistribution in BGP
-`redistribute connected route-map RM-TAG-LOCAL`: This takes the IPv6 networks directly physically connected to this router’s interfaces and puts them into BGP. The route-map acts as a filter or "tagger" to control exactly which routes get shared.
+# BGP Policy & Routing logic
+### Route redistribution in BGP
+- **BGP Tagging:** `redistribute connected route-map RM-TAG-LOCAL` injects physical interface networks into BGP while tagging them with the local AS community (e.g., `ASN:10`).
 
-`redistribute rip AS_X route-map RM-TAG-LOCAL`: This takes routes learned via the RIP (Routing Information Protocol) and pulls them into the BGP table.
+- **IGP to BGP:** Routes learned via RIP or OSPF are pulled into the BGP table to ensure cross-AS reachability.
 
-## Neighbor activation and Policy
-`activate`: This tells the router to actually start exchanging IPv6 routing information with that specific neighbor.
+- **Anti-Loop Mechanism:** Route-maps (e.g., `RM-BGP-TO-OSPF`) are used when redistributing BGP back into IGPs to prevent re-injecting local-tagged routes, avoiding routing loops.
 
-`send-community`: BGP "communities" are like luggage tags. They carry extra information about a route (like "don't send this to the internet"). This command ensures this router passes those tags along to its neighbors.
+### Neighbor configuration 
+- **Activate:** Neighbors are explicitly activated for the IPv6 unicast address family.
 
-`next-hop-self`: In iBGP, a router often passes on a route exactly as it received it, including the original "Next Hop" address. If the neighbor doesn't know how to reach that original address, the route is useless. This command tells this router to say, "If you want to reach this network, send the data to me."
+- **Send-community:** `send-community` is enabled to ensure BGP "tags" (communities) are passed between routers for policy enforcement. 
+*BGP "communities" are like luggage tags. They carry extra information about a route (like "don't send this to the internet"). This command ensures this router passes those tags along to its neighbors.*
+
+- **Next-Hop-Self:** Used in iBGP to ensure internal peers can reach external prefixes by setting the local router as the next hop.
+*In iBGP, a router often passes on a route exactly as it received it, including the original "Next Hop" address. If the neighbor doesn't know how to reach that original address, the route is useless. This command tells this router to say, "If you want to reach this network, send the data to me."*
 
 ---
 ## Progress ✅
@@ -52,14 +56,14 @@ In short, `no ip address` documents and enforces the design decision "this inter
 - [x] **eBGP border detection**: `remote_as` ≠ local AS → border router
 - [X] **Schema Validation**: Integrated jsonschema in `src/validate.py` to verify the `network.json` structure before generation.
 - [X] **eBGP neighbor IP resolution**: Completed by cross-referencing remote AS address plans and IDs.
+- [x] **BGP Policy Conventions**: Automated Valley-Free routing (Customer/Peer/Provider) using communities and local preference.
 - [X] **OSPF cost automation**: Use `ospf_cost` from intent in templates
-- [X] **Intent schema**: Define JSON schema/validation for `intent/network.json`
+- [X] **Deployment Tools**: Completed both live Telnet deployment and offline UUID-based file mapping.
 
 ---
 
-## Open questions / TODOs
+## Final Implementation Details
 
-- **Document BGP policy conventions** (communities, local-pref, customer/peer/provider relationships)
-- **OSPFv3 template**: Create proper `router_ospf_v3.j2` (replaces `router ospf 1` with `ipv6 router ospf 1`)
-- **Config validation**: Add function to test generated configs against manual GNS3 configs
-- **Deployment**: Drag-and-drop script to copy `output/*.cfg` to GNS3 project folders
+- **Validation**: All intent files are now validated against `intent/schema.json` to prevent deployment errors.
+- **Complex Topologies**: The deployment script intelligently detects project size (14+ routers) to choose between standard `output` and `output_complex` directories.
+- **Backup system**: The deployment utility creates automatic backups of existing GNS3 configs before overwriting them.

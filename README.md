@@ -1,78 +1,90 @@
 # GNS PROJECT : NETWORK AUTOMATION (2025-2026)
-This project automates the configuration of a multi-AS network using GNS3.
+This project provides a complete framework for automating the configuration of multi-AS networks within GNS3. It uses a Model-Driven approach: you define your network intent in JSON, and the system generates and deploys the corresponding Cisco IOS configurations.
 
 ## Project Overview
 The goal is to move away from manual, error-prone configuration by defining "Network Intents" and using a script to generate Cisco router configurations automatically.
+- **Model-Driven Design:** Define topology, AS relationships, and routing protocols in a single network.json file.
+- **Automated Addressing:** Generates IPv6 loopbacks (/128), link subnets (/64), and Router IDs automatically.
+- **Multi-Protocol Support:** Templates for RIPng, OSPFv3, iBGP, and eBGP.
+- **Intelligent BGP Policies:** Automatically identifies border routers.
+    - Implements Valley-Free routing using BGP communities (Customer/Peer/Provider).
+    - Automates Local Preference and community tagging.
+- **Safety & Validation:** Uses jsonschema to validate your network intent before any code is generated.
+- **Advanced Deployment:** Live Deployment: Push configs directly to running routers via Telnet/Console.
 
-The tryout network described in the intent file `intent/network.json` consists of three main sections:
-
-- **AS X:** Uses the RIP routing protocol. 
-- **AS Y:** Uses the OSPF routing protocol.
-- **AS Z:** A third system connected via eBGP.
-- **Connectivity:** Communication between ASes is handled via eBGP (with community-based policies) and iBGP.
-
-## Features implemented 
-- **Automated Addressing:** Generates loopback IPv6 (`/128`), router IDs, and link subnets (`/64`) automatically.
-
-- **Schema validation:** Uses `jsonschema` to verify the `network.json` structure before generating configurations.
-
-- **BGP Policy Managment:** Automates route tagging (inbound) and filtering (outbound) using BGP communities based on AS relationships.
-
-- **eBGP Border Detection:** Automatically identifies border routers and resolves neighbor IPs by cross-referencing address plans.
-
-- **OSPF Optimization:** Supports manual OSPF cost configuration via the intent file.
-
-- **Automated Deployment:** Includes scripts to map router hostnames to GNS3 UUIDs and deploy `.cfg` files directly into the GNS3 project structure.
 
 ## Repository Structure
-- `/intent`: Contains `network.json` (network state) and `schema.json` (validation rules).
+- `intent/`: Contains `network.json` (network state) and `schema.json` (validation rules).
 
-- `/src`: The Python source code that processes the intent file.
+- `src/`: Core logic.
 
     - `main.py`: Executable file.
 
-    - `generator.py`: Logic for parsing intent and rendering templates.
+    - `generator.py`: Data processing and Jinja2 rendering
 
     - `addressing.py`: IPv6 and Router-ID generation.
 
-    - `validate.py`: JSON schema validation utility.
+    - `validate.py`: JSON schema validation.
 
-    - `deploy_nouveau.py`: Advanced script for deploying configs to GNS3 project folders.
+    - `remote_deploy.py`: Telnet-based deployment.
 
-- `/templates`: Jinja2 templates for Cisco configuration files (RIP, OSPF, BGP).
+- `templates/`: Jinja2 templates for Cisco configuration files (RIP, OSPF, BGP).
 
-- `/output`: The final generated .cfg files for each router.
+- `utils/` : Offline deployment tools (UUID mapping)
 
-## How to use
+- `output/`: The final generated .cfg files for each router. (created at runtime)
 
-### Prerequisite 
+## Installation & Setup
+### Clone the Repository
+First, clone the project from GitHub and navigate into the directory:
+```
+git clone https://github.com/khadijaaaaab/gns-network-automation.git
+cd gns-network-automation
+```
 
-Ensure all dependencies are installed and you have access to your GNS3 environment:
+### Install Dependencies 
 
-``` pip install jinja2 jsonschema ```
+Ensure you have Python installed, then install the required libraries for template rendering, schema validation, and remote communication:
 
-### Define network intent
+```
+pip install jinja2 jsonschema netmiko 
+```
 
-Edit the `intent/network.json` or create a new `intent.json` in `intent/` to reflect your topology (network map, routing protocols, policies).
+### GNS3 Setup: 
+Ensure your routers are running and their console ports match those defined in your network.json (e.g., 5014).
 
-- Note for deployment: If you plan to use the automated deployment feature, ensure each router in your JSON file has a "console_port" defined.
+## Usage
 
-### Generate and Deploy configurations
+### Define your intent
 
-You can now use the `src/main.py` script to generate configurations with an optional deployment step. 
+Edit the `intent/network.json` or create a new `your_network_intent.json` in `intent/`. Define your Autonomous Systems, their IGP (RIP or OSPF), and the physical interfaces.
 
-#### Option A : Generate Only 
-Generates `.cfg` files in the `/output` folder without modifying your running lab. 
+### Generate and Live Deploy
 
-``python3 src/main.py --file network.json``
+The `main.py` script handles both generation and (optionally) live deployment.
 
-#### Option B : Generate and Deploy (Directly to routers, live)
-Generates configurations and immediately pushes them to the routers via their console ports.
+- **Generate only :**
 
-``python3 src/main.py --file network.json --deploy``
-- Note for deployment: If you plan to use the automated deployment feature, ensure each router in your JSON file has a "console_port" defined.
+``` 
+python3 src/main.py --file network.json 
+```
+- **Generate and Push to Routers:**
 
-### Alternative Deployment 
-If you prefer to deploy by overwriting GNS3 startup-config files (mapping via UUIDs), use the dedicated deployment script:
+```
+python3 src/main.py --file network.json --deploy 
+```
+*Note: This uses the console_port defined in your JSON to connect via Telnet.* 
 
-!!!!!!!!!!!!!!!!!! FINISH THIS PART !!!!!!!!!!!!!!!!!!!!!!!
+### Alternative Offline Deployment
+If you want to update the GNS3 project files directly (so they persist on the next boot of the lab):
+
+- **Windows (Drag & Drop):** Drag your GNS3 project folder onto `utils/deploy_dragdrop.bat`.
+- **CLI:** `python3 utils/deploy_dragdrop.py /path/to/gns3/project`
+*This script automatically maps hostnames to GNS3's internal UUID folders and applies necessary configuration fixes for eBGP source interfaces.*
+
+## Technical Notes
+- **IPv6 Only:** Physical interfaces are configured as IPv6-only to prevent accidental dual-stack issues.
+
+- **Loop Prevention:** The system automatically configures Route-Maps to prevent BGP routes from being re-redistributed back into IGPs (RIP/OSPF).
+
+- **Reset Feature:** The live deployment script includes a "Reset" phase that cleans old OSPF/RIP/BGP processes before applying new ones to ensure a clean state.
