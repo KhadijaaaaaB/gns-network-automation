@@ -106,17 +106,13 @@ def generate_router_data(intent, as_name):
                 needs_in_policy = (community_in is not None) or (local_pref is not None)
                 route_map_in = f"RM-IN-{remote_as}" if needs_in_policy else None
 
-                # ---- Outbound policy (kept as you already implemented) ----
+                # ---- Outbound policy 
                 community_match = None
                 community_list = None
                 route_map_out = None
 
                 # ---- Outbound valley-free export: only customer-learned paths to providers/peers ----
                 customer_comm = f"{as_data['as_number']}:10"   # ex: 65002:10
-
-                community_match = None
-                community_list = None
-                route_map_out = None
 
                 # Export only customer paths to providers and peers
                 if relationship in ("provider", "peer"):

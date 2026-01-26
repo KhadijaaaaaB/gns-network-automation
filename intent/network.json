@@ -67,7 +67,7 @@
         {
           "hostname": "R5",
           "id": 5,
-          "console_port" : 5019,
+          "console_port" : 5018,
           "interfaces": [
             { "name": "FastEthernet0/0", "neighbor": "R4" },
             { "name": "GigabitEthernet1/0", "neighbor": "R6" }
@@ -76,7 +76,7 @@
         {
           "hostname": "R6",
           "id": 6,
-          "console_port" : 5018,
+          "console_port" : 5019,
           "interfaces": [{ "name": "FastEthernet0/0", "neighbor": "R5" }]
         }
       ]
@@ -93,7 +93,7 @@
         {
           "hostname": "R7",
           "id": 7,
-          "console_port": 5000,
+          "console_port": 500,
           "interfaces": [
             { "name": "GigabitEthernet1/0", "neighbor": "R4", "remote_as": 65002 }
           ]
