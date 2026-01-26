@@ -1,7 +1,7 @@
-! BGP Configuration for {{ hostname }} (iBGP and eBGP)
-!
-
-{# --- INBOUND POLICY (eBGP): community + local-preference --- #}
+! -------- eBGP IN policies (tag + prefer paths) --------
+! For each eBGP neighbor, we can:
+! - tag received routes with a community (for later filtering/export)
+! - set local-preference (to prefer customer > peer > provider)
 {% for ebgp_peer in ebgp_peers %}
 {% if ebgp_peer.route_map_in %}
 route-map {{ ebgp_peer.route_map_in }} permit 10
@@ -15,9 +15,8 @@ route-map {{ ebgp_peer.route_map_in }} permit 10
 {% endif %}
 {% endfor %}
 
-{# --- EXPORT FILTERING (OUT): define community-list ONCE + route-maps per neighbor --- #}
-
-{# 1) Define the community-list once (avoid duplicates) #}
+! -------- eBGP OUT filtering (community-based export control) --------
+! We define the community-list once, then apply per-neighbor outbound route-maps.
 {% set ns = namespace(cl_defined=false) %}
 {% for ebgp_peer in ebgp_peers %}
 {% if ebgp_peer.community_list and not ns.cl_defined %}
@@ -27,7 +26,6 @@ ip community-list standard {{ ebgp_peer.community_list }} permit {{ ebgp_peer.co
 {% endif %}
 {% endfor %}
 
-{# 2) Route-maps per neighbor #}
 {% for ebgp_peer in ebgp_peers %}
 {% if ebgp_peer.route_map_out %}
 route-map {{ ebgp_peer.route_map_out }} permit 10
@@ -38,20 +36,25 @@ route-map {{ ebgp_peer.route_map_out }} deny 100
 {% endif %}
 {% endfor %}
 
-{# --- TAG LOCAL ROUTES --- #}
+! -------- Tag local routes (used for policies + loop prevention) --------
 route-map RM-TAG-LOCAL permit 10
  set community {{ asn }}:10 additive
 !
 
+! -------- BGP process --------
 router bgp {{ asn }}
  bgp router-id {{ router_id }}
  bgp log-neighbor-changes
+ ! IPv6-only (avoid default IPv4 behavior)
  no bgp default ipv4-unicast
  !
+ ! iBGP neighbors: use loopbacks as update-source (stable sessions)
  {% for peer in ibgp_peers %}
  neighbor {{ peer.ip }} remote-as {{ asn }}
  neighbor {{ peer.ip }} update-source Loopback0
  {% endfor %}
+ !
+ ! eBGP neighbors: external AS connectivity
  {% for ebgp_peer in ebgp_peers %}
  neighbor {{ ebgp_peer.ip }} remote-as {{ ebgp_peer.remote_as }}
  neighbor {{ ebgp_peer.ip }} update-source {{ ebgp_peer.interface }}
@@ -59,37 +62,35 @@ router bgp {{ asn }}
  !
  address-family ipv6 unicast
   !
-  ! Advertise local loopback as a BGP prefix + tag it "local/customer" community (asn:10)
+  ! Advertise local loopback into BGP and tag it as "local" (asn:10)
   network {{ loopback_ip }}/128 route-map RM-TAG-LOCAL
   !
-  ! Optional: advertise connected routes (tagged). Keep if you want, remove if too permissive.
+  ! Optional: advertise connected routes (also tagged)
   redistribute connected route-map RM-TAG-LOCAL
   !
-  ! IMPORTANT FIX:
-  ! Do NOT redistribute OSPF/RIP into BGP here, otherwise you tag non-customer paths as customer
-  ! and export filtering becomes wrong (valley-free violation).
+  ! Note: no IGP -> BGP redistribution here to avoid tagging non-local paths as local
   !
 
-  {# iBGP: activate + propagate communities #}
+  ! iBGP activation + community propagation
   {% for peer in ibgp_peers %}
   neighbor {{ peer.ip }} activate
   neighbor {{ peer.ip }} send-community
   neighbor {{ peer.ip }} next-hop-self
   {% endfor %}
 
-  {# eBGP: activate #}
+  ! eBGP activation
   {% for ebgp_peer in ebgp_peers %}
   neighbor {{ ebgp_peer.ip }} activate
   {% endfor %}
 
-  {# Apply inbound policy (IN) on eBGP neighbors (community/local-pref) #}
+  ! Apply inbound policies on eBGP sessions
   {% for ebgp_peer in ebgp_peers %}
   {% if ebgp_peer.route_map_in %}
   neighbor {{ ebgp_peer.ip }} route-map {{ ebgp_peer.route_map_in }} in
   {% endif %}
   {% endfor %}
 
-  {# EXPORT FILTERING (OUT): apply outbound route-map on selected eBGP neighbors #}
+  ! Apply outbound export filters on selected eBGP sessions
   {% for ebgp_peer in ebgp_peers %}
   {% if ebgp_peer.route_map_out %}
   neighbor {{ ebgp_peer.ip }} route-map {{ ebgp_peer.route_map_out }} out

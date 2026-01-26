@@ -29,11 +29,6 @@ def deploy_to_router(router_info, reset=True):
 
                 reset_cmds = [
                     "no ipv6 router ospf 1",
-<<<<<<< HEAD
-                    "no ipv6 router rip " + router_info.get('as_name'),
-                    "no router bgp " + str(router_info.get('as_number', '')),
-=======
->>>>>>> 84e479364d99e032bfb4fda7ae5ad40b47c3b512
                     "ip bgp-community new-format"
                 ]
 
